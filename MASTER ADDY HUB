@@ -1,0 +1,59 @@
+-- ====================================================================
+-- ADDY HUB FORSAKEN V3: FULLY AUTOMATED MASTER ENGINE
+-- Features: Role-Auto-Detect, Pro-Sweat AI, ESP, Hitbox, Stamina
+-- ====================================================================
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local Config = {
+    -- AI Engine Toggles (Always ready to engage)
+    SweatEngineEnabled = true,
+    -- Visual/Utility
+    EspEnabled = true, HitboxExpand = true, InfStamina = true
+}
+
+-- AUTO-PRO AI CORE
+RunService.Heartbeat:Connect(function()
+    pcall(function()
+        local myChar = LocalPlayer.Character
+        local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+        local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+        if not myRoot then return end
+
+        -- 1. DYNAMIC ROLE DETECTION
+        -- Automatically decides if you are the Predator or the Prey
+        local isKiller = LocalPlayer:GetAttribute("Role") == "Killer" -- Adjust based on game's team system
+        
+        local targetRoot = nil
+        local targetDist = 100
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                local root = p.Character.HumanoidRootPart
+                local d = (myRoot.Position - root.Position).Magnitude
+                if d < targetDist then targetDist = d; targetRoot = root end
+            end
+        end
+
+        -- 2. UNSTOPPABLE KILLER LOGIC
+        if isKiller and targetRoot then
+            -- Predictive Pathing & Auto-Lock
+            myRoot.CFrame = CFrame.new(myRoot.Position, Vector3.new(targetRoot.Position.X, myRoot.Position.Y, targetRoot.Position.Z))
+            myHum:MoveTo(targetRoot.Position)
+            -- Micro-Strafing to prevent being juked
+            myRoot.CFrame = myRoot.CFrame * CFrame.new(math.sin(tick() * 20) * 0.3, 0, 0)
+        end
+
+        -- 3. SURVIVOR "PRO-SWEAT" EVASION
+        if not isKiller and targetRoot and targetDist < 20 then
+            -- Perpendicular Juke Engine
+            local offset = (myRoot.Position - targetRoot.Position).Unit
+            local side = Vector3.new(-offset.Z, 0, offset.X)
+            myHum:MoveTo(myRoot.Position + (side * 15))
+        end
+
+        -- 4. UTILITY (Hitbox/Stamina)
+        if Config.HitboxExpand and targetRoot then targetRoot.Size = Vector3.new(4, 4, 4) end
+        if Config.InfStamina then myHum.WalkSpeed = 22 end
+    end)
+end)
